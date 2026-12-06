@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Signal Detector</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --line: #dfe3e8; --line2: #eceff3;
+    --ink: #1b2330; --sub: #5d6878; --faint: #8a94a3;
+    --red: #c62828; --red-bg: #fdecea; --amber: #a15c00; --amber-bg: #fff3dc;
+    --green: #1e7a46; --green-bg: #e6f4ec; --blue: #1f5fbf; --blue-bg: #e8f0fc; --gray-bg: #eef0f3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.45 "Pretendard", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif; display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+  .logo { width: 30px; height: 30px; display: block; }
+  .brand .by { font-size: 11px; color: var(--faint); line-height: 1.2; }
+  .seg { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 3px 10px; font-size: 12.5px; color: var(--sub); font-weight: 600; }
+  .seg button.on { background: var(--blue); color: #fff; }
+  .chanwrap { padding: 8px 6px 4px; }
+  svg.chan { display: block; max-width: 100%; }
+  .chanhelp { font-size: 12px; color: var(--sub); padding: 4px 6px 0; }
+  .sp { flex: 1; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 6px 11px; font-weight: 600; }
+  .btn:hover { background: #f6f7f9; }
+  .btn.main { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.main:hover { background: #1a52a6; }
+  .btn.quiet { color: var(--sub); font-weight: 500; }
+  input[type=text] { font: inherit; border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; background: #fff; color: var(--ink); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: var(--gray-bg); color: var(--sub); font-weight: 600; white-space: nowrap; }
+  .chip.ok { background: var(--green-bg); color: var(--green); }
+  .chip.bad { background: var(--red-bg); color: var(--red); }
+
+  .bar { padding: 10px 16px 0; display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 118px; }
+  .tile .n { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tile .t { font-size: 12.5px; color: var(--sub); }
+  .tile.hot .n { color: var(--red); }
+  .tile.warm .n { color: var(--amber); }
+  .notice { flex: 1; min-width: 260px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 12.5px; color: var(--sub); }
+  .notice b { color: var(--ink); }
+  .warnbox { margin: 10px 16px 0; background: var(--amber-bg); color: var(--amber); border: 1px solid #f0d49a; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+  .warnbox:empty { display: none; }
+
+  .filters { padding: 10px 16px 0; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--sub); align-items: center; }
+  .filters label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; padding: 10px 16px 14px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; overflow: auto; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
+  .ptitle { padding: 9px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .ptitle h2 { font-size: 14.5px; margin: 0; font-weight: 800; }
+  .list { overflow: auto; flex: 1; min-height: 120px; }
+  .empty { padding: 26px 14px; text-align: center; color: var(--faint); }
+
+  .row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 112px 96px; gap: 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+  .row:hover { background: #f8f9fb; }
+  .row.sel { background: var(--blue-bg); }
+  .row.dim { opacity: 0.55; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; text-align: center; white-space: nowrap; }
+  .b3 { background: var(--red-bg); color: var(--red); }
+  .b2 { background: var(--amber-bg); color: var(--amber); }
+  .b1 { background: var(--gray-bg); color: var(--sub); }
+  .b0 { background: var(--gray-bg); color: var(--faint); font-weight: 600; }
+  .bbase { background: var(--green-bg); color: var(--green); }
+  .what { min-width: 0; }
+  .what .k { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .what .s { font-size: 12.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .what .s b { color: var(--red); font-weight: 700; }
+  .tag { font-size: 11.5px; font-weight: 700; color: var(--blue); background: var(--blue-bg); border-radius: 5px; padding: 0 5px; margin-left: 5px; }
+  .tag.note { color: var(--amber); background: var(--amber-bg); }
+  .sig { font-variant-numeric: tabular-nums; }
+  .sig .v { font-weight: 700; font-size: 13px; }
+  .sig .d { font-size: 12px; color: var(--sub); }
+  .meter { height: 5px; background: var(--line2); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  .meter i { display: block; height: 100%; background: #7d8a9c; }
+  .meter i.near { background: var(--red); }
+  .meter i.mid { background: #d28a1a; }
+  .time { font-size: 12px; color: var(--sub); text-align: right; font-variant-numeric: tabular-nums; }
+  .time .gone { color: var(--faint); }
+  svg.spark { display: block; width: 96px; height: 18px; margin-left: auto; }
+
+  .detail { border-top: 1px solid var(--line); padding: 10px 12px; background: #fbfcfd; max-height: 46%; overflow: auto; }
+  .detail h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .detail .kv { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 10px; font-size: 12.5px; margin-top: 6px; }
+  .detail .kv dt { color: var(--sub); }
+  .detail .kv dd { margin: 0; word-break: break-all; }
+  .detail .mono { font-family: Consolas, monospace; font-size: 12px; }
+  .graph { width: 100%; height: 110px; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; display: block; }
+  .noterow { display: flex; gap: 6px; margin-top: 8px; }
+  .noterow input { flex: 1; }
+  .shot { background: #fff; color: var(--ink); font: 14px/1.45 "Pretendard", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif; padding: 14px 16px 16px; }
+  .shot .shead { border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 8px; }
+  .shot .shead .t1 { font-size: 17px; font-weight: 800; }
+  .shot .t2 { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+  .shot .ssec { font-weight: 800; font-size: 14.5px; padding: 10px 0 6px; border-bottom: 1px solid var(--line); }
+  .shot .row { cursor: default; padding-left: 0; padding-right: 0; }
+  .shot .row.sel { background: none; }
+  .shot .detail { border: 1px solid var(--line); border-radius: 8px; max-height: none; overflow: visible; margin-top: 8px; }
+  .shot .memo { margin-top: 8px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; }
+  .shot .sfoot { margin-top: 10px; font-size: 12px; color: var(--faint); }
+  .alertbar { margin: 10px 16px 0; background: var(--red-bg); color: var(--red); border: 1px solid #f1b8b3; border-radius: 8px; padding: 7px 8px 7px 12px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .alertbar[hidden] { display: none; }
+  .alertbar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sumbox { display: flex; gap: 10px; margin: 4px 0 8px; }
+  .sumtile { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+  .sumtile .n { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sumtile .t { font-size: 12px; color: var(--sub); }
+  .sumnone { padding: 22px 0; text-align: center; color: var(--sub); border: 1px dashed var(--line); border-radius: 8px; margin-top: 10px; }
+  table.sum { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+  table.sum th { text-align: left; background: var(--gray-bg); border: 1px solid var(--line); padding: 5px 7px; font-weight: 700; white-space: nowrap; }
+  table.sum td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; }
+  table.sum td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.sum td.hot { color: var(--red); font-weight: 700; white-space: nowrap; }
+  table.sum .sub { color: var(--sub); font-size: 11.5px; margin-top: 2px; }
+  .targets { padding: 8px 16px 0; font-size: 12.5px; color: var(--ink); }
+  .targets b { margin-right: 6px; }
+  .targets .maybe { color: var(--amber); font-weight: 700; margin: 0 4px 0 8px; }
+  .targets .cant { color: var(--faint); margin-left: 6px; }
+  .range { display: inline-flex; align-items: center; gap: 8px; }
+  .range input { width: 220px; }
+  .range .end { font-size: 12.5px; color: var(--sub); }
+  .range .now { margin-left: 6px; color: var(--ink); font-weight: 700; background: var(--blue-bg); border-radius: 6px; padding: 1px 8px; }
+  .rl { color: var(--ink); font-weight: 800; margin-right: 2px; }
+  .legend { margin-left: auto; font-size: 12px; color: var(--sub); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .legend .badge { margin-left: 8px; font-size: 11.5px; padding: 1px 6px; }
+  .menu { position: relative; }
+  .menulist { position: absolute; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(20, 30, 50, .16); padding: 6px; min-width: 250px; z-index: 8; }
+  .menulist[hidden] { display: none; }
+  .menulist button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 7px; color: var(--ink); }
+  .menulist button:hover { background: #f1f3f6; }
+  .menulist button b { display: block; font-weight: 700; }
+  .menulist button span { display: block; font-size: 12px; color: var(--sub); }
+  .menulist hr { border: 0; border-top: 1px solid var(--line2); margin: 5px 0; }
+  .btn.running { background: var(--green-bg); border-color: #b7dcc5; color: var(--green); }
+  .modal { position: fixed; inset: 0; background: rgba(20, 28, 44, .45); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .modal[hidden] { display: none; }
+  .sheet { background: #fff; border-radius: 12px; width: min(680px, 92vw); max-height: 88vh; overflow: auto; padding: 18px 22px 16px; }
+  .sheet h2 { font-size: 15px; margin: 14px 0 6px; }
+  .sheet h2:first-child { margin-top: 0; }
+  .sheet ol, .sheet ul { margin: 0; padding-left: 20px; }
+  .sheet li { margin: 4px 0; }
+  .sheet p { margin: 0; }
+  .sheet .badge { margin-right: 4px; }
+  .sheet .close { text-align: right; margin-top: 14px; }
+  .made { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--faint); padding: 0 18px 8px; margin-top: -6px; }
+  .made .tg b { color: var(--sub); font-weight: 700; margin-right: 3px; }
+  .made .tg .maybe { margin-left: 8px; }
+  /* 시험 상태 띠 — 이 화면에서 가장 먼저 읽히는 것. 시험 중에는 남색으로 바뀐다. */
+  .band { margin: 10px 16px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 10px 16px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .band .bstate { flex: 1; min-width: 260px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .band .dot { width: 10px; height: 10px; border-radius: 50%; background: #b3bcc9; align-self: center; flex: none; }
+  .band #bandTitle { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  .band #bandSub { font-size: 13px; color: var(--sub); }
+  .band .bnums { display: flex; gap: 6px; }
+  .band .bn { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12.5px; color: var(--sub); background: var(--gray-bg); border-radius: 8px; padding: 4px 11px; white-space: nowrap; }
+  .band .bn b { font-size: 19px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .band .bn.hot.has { background: var(--red-bg); color: var(--red); }
+  .band .bn.hot.has b { color: var(--red); }
+  .band #btnBase { font-size: 15px; padding: 9px 20px; border-radius: 9px; font-weight: 800; }
+  .band.on { background: #16325c; border-color: #16325c; color: #fff; }
+  .band.on #bandSub { color: #c6d3e8; }
+  .band.on .dot { background: #58d68d; box-shadow: 0 0 0 4px rgba(88, 214, 141, .22); }
+  .band.on .bn { background: rgba(255, 255, 255, .12); color: #c6d3e8; }
+  .band.on .bn b { color: #fff; }
+  .band.on .bn.hot.has { background: #fdecea; color: var(--red); }
+  .band.on .bn.hot.has b { color: var(--red); }
+  .btn.stop { background: #fff; border-color: #fff; color: var(--red); }
+  .btn.stop:hover { background: #fdecea; }
+  .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn.danger:hover { background: #a82020; }
+  .tools { padding: 10px 16px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
+  .tools select { font: inherit; border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; background: #fff; color: var(--ink); }
+  .sortl { display: inline-flex; align-items: center; gap: 6px; }
+  .menulist.checks { min-width: 320px; padding: 8px 10px; }
+  .menulist.checks label { display: flex; gap: 8px; align-items: center; padding: 6px 4px; color: var(--ink); cursor: pointer; font-size: 13px; }
+  .sheet.ask { width: min(460px, 92vw); }
+  .sheet.ask p { color: var(--sub); white-space: pre-line; margin-top: 4px; }
+  .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1b2330; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 13px; display: none; max-width: 90vw; z-index: 9; }
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="/icon.png" alt="">
+  <div class="brand"><h1>시험 신호 탐지기</h1><div class="by">Made by ool-man, Daewon High School <span id="ver"></span></div></div>
+  <span class="chip" id="chipBle">블루투스 확인 중</span>
+  <span class="chip" id="chipWifi">Wi-Fi 확인 중</span>
+  <span class="sp"></span>
+  <input type="text" id="inRoom" placeholder="시험실 (예: 1-3)" size="12" title="기록 파일 이름에 붙습니다.">
+  <div class="menu">
+    <button class="btn" id="btnMenu">저장 ▾</button>
+    <div class="menulist" id="menuList" hidden>
+      <button id="btnSum"><b>교시 요약 한 장</b><span>확인된 신호와 메모만 추린 그림</span></button>
+      <button id="btnSave"><b>전체 기록 (엑셀)</b><span>들린 신호 전부를 표로</span></button>
+      <button id="btnShot"><b>목록 전체 그림</b><span>지금 보이는 목록을 처음부터 끝까지</span></button>
+      <hr>
+      <button id="btnFolder"><b>저장된 폴더 열기</b></button>
+      <button id="btnReset"><b>목록 비우기</b><span>저장하지 않고 모은 목록을 지움</span></button>
+    </div>
+  </div>
+  <button class="btn" id="btnHelp">도움말</button>
+  <button class="btn" id="btnQuit" title="기록을 저장하고 탐지를 멈춘 뒤 프로그램을 닫습니다.">프로그램 종료</button>
+</header>
+
+<div class="warnbox" id="warn"></div>
+
+<section class="band" id="band">
+  <div class="bstate"><i class="dot"></i><b id="bandTitle">시험 시작 전</b><span id="bandSub"></span></div>
+  <div class="bnums">
+    <span class="bn hot" title="지금 탐지 범위 안에서 눈으로 확인할 신호"><b id="n3">0</b>확인 필요</span>
+    <span class="bn" title="시험 시작 뒤 새로 나타난 이어폰 · 워치 · 폰"><b id="nNew">0</b>새로 나타남</span>
+    <span class="bn" title="시험 시작 뒤 새로 뜬 Wi-Fi"><b id="nHot">0</b>새 Wi-Fi</span>
+  </div>
+  <button class="btn main" id="btnBase">시험 시작</button>
+</section>
+<div class="alertbar" id="alertbar" hidden><span id="alerttext"></span><button class="btn" id="alertok">확인함</button></div>
+
+<div class="tools">
+  <span class="range" title="어디까지를 우리 교실로 볼지 정합니다. 교실에서 가장 먼 구석에 폰을 두고, 그 폰이 목록에 남는 데까지 오른쪽으로 옮기세요.">
+    <b class="rl">탐지 범위</b>
+    <span class="end">가까운 곳만</span>
+    <input type="range" id="rng" min="50" max="95" step="1">
+    <span class="end">먼 곳까지</span>
+    <span class="now" id="rngV"></span>
+  </span>
+  <span class="sp"></span>
+  <label class="sortl"><b class="rl">정렬</b>
+    <select id="selSort">
+      <option value="중요">확인할 것 먼저</option>
+      <option value="가까운">가까운 순</option>
+      <option value="최근">최근에 나타난 순</option>
+      <option value="종류">종류별</option>
+    </select>
+  </label>
+  <div class="menu">
+    <button class="btn" id="btnView">보기 설정 ▾</button>
+    <div class="menulist checks" id="viewList" hidden>
+      <label><input type="checkbox" id="fNear" checked> 탐지 범위 안의 것만 보기</label>
+      <label><input type="checkbox" id="fNoise" checked> 관계없는 것 숨기기 (PC, TV 등)</label>
+      <label><input type="checkbox" id="fBase"> 원래 있던 것(기준) 숨기기</label>
+      <label><input type="checkbox" id="fGone"> 끊긴 지 5분 넘은 것 숨기기</label>
+      <hr>
+      <label><input type="checkbox" id="fAlert"> 새 「확인」이 뜨면 진동 알림 (소리 없음)</label>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="panel">
+    <div class="ptitle"><h2>블루투스</h2><span class="chip" id="cntBle">0</span>
+      <span class="legend"><span class="badge b3">확인</span>눈으로 확인 <span class="badge b2">주의</span>지켜보기 <span class="badge b1">참고</span>종류 모름 <span class="badge bbase">기준</span>원래 있던 것</span></div>
+    <div class="list" id="listBle"><div class="empty">신호를 듣는 중입니다.</div></div>
+    <div class="detail" id="detBle" hidden></div>
+  </section>
+  <section class="panel">
+    <div class="ptitle"><h2>Wi-Fi</h2><span class="chip" id="cntWifi">0</span>
+      <span class="seg"><button id="segList" class="on">목록</button><button id="segChan">채널 그래프</button></span></div>
+    <div class="list" id="listWifi"><div class="empty">주변을 스캔하는 중입니다.</div></div>
+    <div class="detail" id="detWifi" hidden></div>
+  </section>
+</main>
+<footer class="made"><span class="tg"><b>찾는 것</b> 블루투스 이어폰, 스마트워치, 켜져 있는 폰, Wi-Fi 핫스팟 <b class="maybe">＋ 잡힐 수도 있는 것</b> AI 안경, Wi-Fi 초소형 카메라</span><span>Made by ool-man, Daewon High School</span></footer>
+<div class="modal" id="ask" hidden>
+  <div class="sheet ask">
+    <h2 id="askT"></h2>
+    <p id="askB"></p>
+    <div class="close"><button class="btn" id="askNo">취소</button> <button class="btn main" id="askYes">확인</button></div>
+  </div>
+</div>
+<div class="modal" id="help" hidden>
+  <div class="sheet">
+    <h2>쓰는 순서</h2>
+    <ol>
+      <li>학생이 들어오기 <b>전에</b> 켜서 3~5분 둡니다. 원래 있던 공유기와 기기가 목록에 모입니다.</li>
+      <li><b>[시험 시작]</b>을 누릅니다. 그때 보이던 신호는 「기준」으로 빠지고, 그 뒤에 나타난 것만 「새로」로 표시됩니다.</li>
+      <li>시험 중에는 빨간 <b>「확인」</b>만 보면 됩니다. 줄을 누르면 판단 근거와 세기 그래프가 나오고 메모를 적을 수 있습니다.</li>
+      <li>시험이 끝나면 <b>[시험 종료]</b>를 누릅니다. 기록과 교시 요약이 저장되고 목록이 비워져 다음 시험을 준비합니다.</li>
+      <li>다 쓰셨으면 <b>[프로그램 종료]</b>를 누릅니다. 창을 ✕ 로 닫으면 종료할지 한 번 더 묻습니다.</li>
+    </ol>
+    <h2>표시의 뜻</h2>
+    <ul>
+      <li><span class="badge b3">확인</span> 범위 안에서 잡힌, 눈으로 확인할 신호입니다. 귀에 꽂은 에어팟, 폰 이름이 든 핫스팟 등.</li>
+      <li><span class="badge b2">주의</span> 이어폰, 워치, 켜진 폰으로 보이지만 상태를 모르거나 멀리 있는 신호입니다.</li>
+      <li><span class="badge b1">참고</span> 종류를 알 수 없는 신호입니다.</li>
+      <li><span class="badge bbase">기준</span> [시험 시작]을 누를 때 이미 있던 신호입니다.</li>
+      <li><b>세기</b>는 0에 가까울수록 가깝습니다. -50 이상은 바로 곁, -75 안팎은 교실 안쯤, -85 이하는 먼 것입니다.</li>
+      <li><b>거리(약 3m)</b>는 세기로 어림한 값입니다. 벽, 몸, 가방에 가려지면 두세 배까지 틀리니 방향을 좁히는 데만 쓰세요.</li>
+      <li>Wi-Fi 제목 옆의 <b>[채널 그래프]</b>를 누르면 Wi-Fi 하나를 산 하나로 보여 줍니다. 새로 뜬 핫스팟은 빨간 산입니다.</li>
+    </ul>
+    <h2>탐지 범위 맞추기</h2>
+    <p>폰 하나를 교실에서 노트북과 가장 먼 구석에 두고, 그 폰이 범위 안에 들어올 때까지 막대를 「먼 곳까지」 쪽으로 옮깁니다. 옆 교실 신호가 많이 섞이면 「가까운 곳만」 쪽으로 줄입니다.</p>
+    <h2>꼭 알아 둘 것</h2>
+    <ul>
+      <li>표시는 모두 <b>추정</b>입니다. 신호만으로 단정하지 말고 눈으로 확인한 뒤 학교 절차에 따릅니다.</li>
+      <li>전파를 내는 기기만 찾습니다. 블루투스를 끈 폰, 데이터만 쓰는 폰, 저장형 카메라는 잡히지 않습니다.</li>
+      <li>좌석은 알 수 없습니다. 옆 교실과 복도의 신호도 잡힙니다.</li>
+      <li>감독 선생님의 폰, 워치, 이어폰은 블루투스를 꺼 주세요.</li>
+    </ul>
+    <div class="close"><span id="helpVer" style="float:left;font-size:12px;color:#8a94a3;padding-top:8px"></span><button class="btn main" id="helpClose">닫기</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="/tables.js"></script>
+<script src="/classify.js"></script>
+<script>
+'use strict';
+// ── 견본 화면 — 주소 끝에 ?demo=1 을 붙이면 본체 대신 지어낸 예시 값으로 그린다.
+//    사용 설명서의 그림을 찍는 데만 쓴다(실제 화면을 찍으면 주변 사람의 기기와 학교 공유기 이름이 찍힌다).
+//    예시 값은 전부 지어낸 것이고, 설정도 따로 둔 칸(examsignal_demo)에만 쓴다 — 진짜 설정을 건드리지 않는다.
+var 견본 = /[?&]demo=1/.test(location.search);
+if (견본) (function () {
+  var T = Date.now(), 켠때 = T - 26 * 60000, 시작 = T - 21 * 60000;
+  var 점 = function (r, 분) { var a = []; for (var i = 44; i >= 0; i--) a.push([T - i * 2000, Math.round(r + Math.sin(i / 3) * 2.5 + (i % 5 === 0 ? 2 : 0))]); return a; };
+  var 블 = function (a, r, 처음분, 더) {
+    var d = { a: a, at: 'Random', f: T - 처음분 * 60000, l: T - 1000, n: 400, r: r, rl: r, mx: r + 4, nm: '', ap: -1, tx: 127, cn: false, mf: [], sv: [], sd: {}, sp: 점(r) };
+    for (var k in 더) d[k] = 더[k];
+    return d;
+  };
+  var 꼬리 = new Array(20).join('00');
+  var 블목록 = [
+    블('4e10000000a1', -57, 6, { mf: [{ c: 76, h: '07190124200b998f' + 꼬리, t: T }] }),                    // 귀에 꽂은 에어팟
+    블('5a10000000a2', -61, 3, { nm: 'Ray-Ban Meta 01AB', mf: [{ c: 0x01AB, h: '0102', t: T }] }),           // 스마트 안경
+    블('6b10000000a3', -66, 9, { nm: 'Galaxy Buds3 Pro (A1B2) LE', sv: ['fd69'], sd: { fd69: '004205f4' } }),
+    블('7c10000000a4', -70, 12, { nm: 'Galaxy Watch7 (K9P2)', mf: [{ c: 117, h: '0100', t: T }] }),
+    블('4f10000000a5', -64, 4, { mf: [{ c: 76, h: '10072b1f7fc7529028', t: T }] }),                          // 켜져 있는 아이폰
+    블('2e10000000a6', -72, 15, { sv: ['fcf1'], sd: { fcf1: '0401' } }),                                     // 켜져 있는 안드로이드
+    블('5b10000000a7', -83, 2, { mf: [{ c: 76, h: '07190113200b998f' + 꼬리, t: T }] }),                    // 먼 곳의 에어팟
+    블('4d10000000b1', -52, 25, { sv: ['fef3'], sd: { fef3: '4a17' } }),                                     // 처음부터 있던 것(감독 자리)
+    블('b8a0b8000001', -60, 25, { at: 'Public', nm: '교실 TV 75" QLED', mf: [{ c: 117, h: '0218', t: T }] }),
+    블('3b10000000b3', -68, 25, { mf: [{ c: 6, h: '01092022', t: T }] }),
+    블('c810000000b4', -74, 25, { mf: [{ c: 76, h: '1219008b697b6b6361ad3c96902fe79e9d15ecbb2270595da00000', t: T }] })
+  ];
+  var 와 = function (b, s, r, 처음분, 더) {
+    var w = { b: b, s: s, r: r, mx: r + 3, q: 80, fq: 2437000, cap: 0x11, bt: 1, bc: 100, f: T - 처음분 * 60000, l: T - 3000, n: 90, ou: [], sp: 점(r) };
+    for (var k in 더) w[k] = 더[k];
+    return w;
+  };
+  var 와목록 = [
+    와('a2b1c3000001', '민수의 iPhone', -55, 5, { ou: ['0017f2'], fq: 2437000 }),
+    와('12b1c3000002', 'V380-7F21', -67, 8, { cap: 0x01, fq: 2462000 }),
+    와('ec01d5000010', 'school-edu-5G', -62, 25, { fq: 5320000, w: 40, cc: 62 }),
+    와('ec01d5000011', '', -63, 25, { fq: 5320000, w: 40, cc: 62 }),
+    와('ec01d5000012', 'school-edu', -66, 25, { fq: 2412000 }),
+    와('5886940000a0', 'iptime', -79, 25, { fq: 5745000, w: 80, cc: 155 })
+  ];
+  try {
+    localStorage.setItem('examsignal_demo', JSON.stringify({
+      기준시각: 시작, 기준블루: ['4d10000000b1', 'b8a0b8000001', '3b10000000b3', 'c810000000b4'], 기준와이: ['ec01d5000010', 'ec01d5000011', 'ec01d5000012', '5886940000a0'],
+      메모: { '4e10000000a1': '2분단 뒤쪽, 확인함' }, 시험실: '1-3', 문턱: -75, 알림켬: true, 세션: 켠때,
+      확인이력: { '4e10000000a1': { t: T - 6 * 60000, 말: '이어폰 · 헤드폰 / AirPods Pro 2 / 양쪽 귀에 착용 / Apple', r: -55, k: '블루투스' } }
+    }));
+  } catch (e) {}
+  var 답 = function (v) { return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(v); }, text: function () { return Promise.resolve('C:\\Users\\선생님\\AppData\\Local\\시험 신호 탐지기\\기록\\(견본)'); } }); };
+  window.fetch = function (url, opt) {
+    url = String(url);
+    if (url.indexOf('/state') === 0) return 답({ now: Date.now(), started: 켠때, ver: '0.6.1', dir: '', ble: { status: '수신 중', error: '', total: 0, list: 블목록 }, wifi: { status: '스캔 중', error: '', lastScan: Date.now() - 3000, scans: 9, list: 와목록 } });
+    if (url.indexOf('/hist') === 0) { var h = []; for (var i = 180; i >= 0; i--) h.push([T - i * 2000, Math.round(-78 + 22 * Math.exp(-Math.pow((i - 60) / 45, 2)) + Math.sin(i / 2) * 1.5)]); return 답(h); }
+    return 답('');
+  };
+})();
+var $ = function (id) { return document.getElementById(id); };
+var 회사이름 = function (c) { return (window.회사표 && window.회사표[c]) || ''; };
+
+// ── 이 컴퓨터에 남기는 것: 기준(주소 목록 · 시각) · 메모 · 시험실. 본체를 껐다 켜도 남는다.
+var 저장칸 = 견본 ? 'examsignal_demo' : 'examsignal_v1';
+var 보관 = { 기준시각: 0, 기준블루: [], 기준와이: [], 메모: {}, 시험실: '', 문턱: -75, 알림켬: true, 확인이력: {}, 세션: 0, 와이보기: '목록', 정렬: '중요' };
+try { var 옛 = JSON.parse(localStorage.getItem(저장칸) || 'null'); if (옛) for (var k in 보관) if (옛[k] != null) 보관[k] = 옛[k]; } catch (e) {}
+function 보관쓰기() { try { localStorage.setItem(저장칸, JSON.stringify(보관)); } catch (e) {} }
+$('inRoom').value = 보관.시험실;
+$('inRoom').addEventListener('input', function () { 보관.시험실 = this.value; 보관쓰기(); });
+
+var 상태 = null, 블루 = [], 와이 = [], 고른 = { ble: null, wifi: null }, 세션표 = '';
+
+function 알림(글) { var t = $('toast'); t.textContent = 글; t.style.display = 'block'; clearTimeout(알림.t); 알림.t = setTimeout(function () { t.style.display = 'none'; }, 3200); }
+function 시각(ms) { var d = new Date(ms); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+function 날짜글(ms) { var d = new Date(ms); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); }
+function 지난(ms, now) { var s = Math.max(0, Math.round((now - ms) / 1000)); if (s < 60) return s + '초 전'; if (s < 3600) return Math.round(s / 60) + '분 전'; return Math.round(s / 3600) + '시간 전'; }
+function 맥(a) { return a.replace(/(..)(?=.)/g, '$1:').toUpperCase(); }
+function 만들기(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function 부름(method, url, body) {
+  return fetch(url, { method: method, headers: method === 'POST' ? { 'X-Signal': '1' } : {}, body: body });
+}
+
+// ── 본체에서 받은 값에 뜻을 붙인다
+function 셈(st) {
+  var now = st.now;
+  var 기준블루 = {}, 기준와이 = {};
+  보관.기준블루.forEach(function (a) { 기준블루[a] = 1; });
+  // 공유기 한 대가 이름 여러 개를 주소 끝자리만 바꿔 내보낸다. 그중 몇은 스캔마다 안 잡혀
+  // 기준 등록 뒤에야 처음 보인다(2026-11-27 실측) — 앞 5바이트가 기준의 것과 같으면 같은 공유기로 본다.
+  var 기준와이앞 = {};
+  보관.기준와이.forEach(function (a) { 기준와이[a] = 1; 기준와이앞[a.substr(0, 10)] = 1; });
+  var 기준있음 = 보관.기준시각 > 0;
+
+  var b = st.ble.list.map(function (d) {
+    var p = 판별.블루투스(d, 회사이름);
+    return { d: d, p: p, a: d.a, f: d.f, l: d.l, r: d.r, 꼴: [p.종류, p.제조사, p.모델, (d.sv || []).join()].join('|'), 바뀜: p.주소꼴 === '바뀜' || p.주소꼴 === '일회' };
+  });
+  var 뿌리 = 판별.주소잇기(b, now);
+  // 같은 기기로 이은 것은 한 줄로 모은다 — 처음 본 시각은 가장 이른 것, 값은 가장 최근 것.
+  var 묶음 = {};
+  b.forEach(function (x) {
+    var r = 뿌리[x.a], g = 묶음[r];
+    if (!g) g = 묶음[r] = { 뿌리: r, 주소들: [], 처음: x.f, 마지막: 0, 최고: -127, 지금: null, 기준: false };
+    g.주소들.push(x.a);
+    if (x.f < g.처음) g.처음 = x.f;
+    if (x.d.mx > g.최고) g.최고 = x.d.mx;
+    if (x.l >= g.마지막) { g.마지막 = x.l; g.지금 = x; }
+    if (기준블루[x.a]) g.기준 = true;
+  });
+  블루 = Object.keys(묶음).map(function (r) {
+    var g = 묶음[r], x = g.지금;
+    var 사라짐 = now - g.마지막 > 20000;
+    // 기준 등록 전부터 있던 주소가 하나라도 있으면 기준. 기준이 없으면 「새로」를 따지지 않는다.
+    var 새것 = 기준있음 && !g.기준;
+    var 가까움 = x.r >= 보관.문턱;
+    // 화면의 등급: 판별의 주의도에서, 기준에 든 것은 한 단계 낮추고 먼 것은 3을 2로 낮춘다.
+    var 등급 = x.p.주의;
+    if (g.기준 && 등급 > 1) 등급 = 등급 - 1;
+    if (등급 === 3 && !가까움) 등급 = 2;          // 학교에서는 수백 개가 들린다 — 「확인」은 가까운 것에만
+    return { 키: r, g: g, d: x.d, p: x.p, r: x.r, 처음: g.처음, 마지막: g.마지막, 최고: g.최고, 사라짐: 사라짐, 새것: 새것, 가까움: 가까움, 등급: 등급, 기준: g.기준, 이음: g.주소들.length > 1 };
+  });
+
+  와이 = st.wifi.list.map(function (w) {
+    var p = 판별.와이파이(w);
+    var 형제 = !기준와이[w.b] && !!기준와이앞[w.b.substr(0, 10)];
+    var 기준 = !!기준와이[w.b] || 형제;
+    var 새것 = 기준있음 && !기준;
+    if (형제) p.근거.push('기준에 든 공유기와 주소 앞자리가 같음 — 같은 공유기의 덧이름으로 봄');
+    var 등급 = p.주의;
+    if (기준) 등급 = Math.min(등급, 1);
+    else if (새것 && 등급 < 2) 등급 = 2;        // 기준 뒤에 새로 뜬 Wi-Fi 는 이름이 무엇이든 본다
+    return { 키: w.b, w: w, p: p, r: w.r, 처음: w.f, 마지막: w.l, 최고: w.mx, 사라짐: now - w.l > 40000, 새것: 새것, 가까움: w.r >= 보관.문턱, 등급: 등급, 기준: 기준 };
+  });
+}
+
+var 종류차례 = { '이어폰': 0, '안경': 1, '워치': 2, '폰': 3, '모름': 4, '태그': 5, '찾기': 6, '입력기기': 7, 'PC': 8, '가전': 9, '비콘': 10 };
+function 차례(a, b) {
+  var 방식 = 보관.정렬;
+  if (방식 === '가까운') return (b.r - a.r) || (b.등급 - a.등급);
+  if (방식 === '최근') return (b.처음 - a.처음) || (b.r - a.r);
+  if (방식 === '종류') {
+    var ka = a.w ? a.p.종류 : (종류차례[a.p.종류] != null ? 종류차례[a.p.종류] : 99), kb = b.w ? b.p.종류 : (종류차례[b.p.종류] != null ? 종류차례[b.p.종류] : 99);
+    if (ka !== kb) return ka < kb ? -1 : 1;
+    return b.r - a.r;
+  }
+  // 확인할 것 먼저: 끊긴 것은 아래로, 등급 높은 것 · 새로 나타난 것 · 센 것 순
+  if (a.사라짐 !== b.사라짐) return a.사라짐 ? 1 : -1;
+  if (a.등급 !== b.등급) return b.등급 - a.등급;
+  if (a.새것 !== b.새것) return a.새것 ? -1 : 1;
+  return b.r - a.r;
+}
+function 거름(x, now) {
+  if ($('fNear').checked && !x.가까움) return false;
+  if ($('fBase').checked && x.기준) return false;
+  if ($('fNoise').checked && x.등급 === 0) return false;
+  if ($('fGone').checked && now - x.마지막 > 300000) return false;
+  return true;
+}
+
+var 등급말 = ['무관', '참고', '주의', '확인'];
+function 배지(x) {
+  if (x.기준 && x.등급 <= 1) return 만들기('span', 'badge bbase', '기준');
+  return 만들기('span', 'badge b' + x.등급, 등급말[x.등급]);
+}
+function 거리(x) { return x.w ? 판별.거리어림('wifi', x.r, x.w.fq) : 판별.거리어림('ble', x.r, 0, x.d.tx); }
+function 세기칸(x) {
+  var c = 만들기('div', 'sig');
+  var v = 만들기('div', 'v', x.r + ' ');
+  v.appendChild(만들기('span', 'd', 판별.거리글(거리(x).m)));
+  c.title = 판별.거리말(x.r) + ' — 거리는 세기로 어림한 값입니다(가려지면 크게 틀립니다)';
+  c.appendChild(v);
+  var m = 만들기('div', 'meter'), i = document.createElement('i');
+  var pct = Math.max(3, Math.min(100, (x.r + 100) * 1.6));
+  i.style.width = pct + '%';
+  if (x.r >= -62) i.className = 'near'; else if (x.r >= -75) i.className = 'mid';
+  m.appendChild(i); c.appendChild(m);
+  return c;
+}
+function 작은그림(sp, now, 폭초) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var s = document.createElementNS(ns, 'svg'); s.setAttribute('class', 'spark'); s.setAttribute('viewBox', '0 0 96 18');
+  if (!sp || !sp.length) return s;
+  var t0 = now - 폭초 * 1000, pts = [];
+  sp.forEach(function (q) {
+    if (q[0] < t0) return;
+    var x = (q[0] - t0) / (폭초 * 1000) * 96, y = 17 - Math.max(0, Math.min(1, (q[1] + 100) / 65)) * 16;
+    pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+  });
+  if (pts.length === 1) pts.push((parseFloat(pts[0]) + 1.5).toFixed(1) + ',' + pts[0].split(',')[1]);
+  var pl = document.createElementNS(ns, 'polyline');
+  pl.setAttribute('points', pts.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#5d6878'); pl.setAttribute('stroke-width', '1.4');
+  s.appendChild(pl);
+  return s;
+}
+function 시간칸(x, now, sp, 폭초) {
+  var c = 만들기('div', 'time');
+  c.appendChild(작은그림(sp, now, 폭초));
+  var t = 만들기('div', x.사라짐 ? 'gone' : '', x.사라짐 ? ('끊김 ' + 지난(x.마지막, now)) : ('처음 ' + 시각(x.처음)));
+  c.appendChild(t);
+  return c;
+}
+
+function 블루줄(x, now) {
+  var row = 만들기('div', 'row' + (고른.ble === x.키 ? ' sel' : '') + (x.사라짐 ? ' dim' : ''));
+  row.appendChild(배지(x));
+  var w = 만들기('div', 'what');
+  var 머리 = x.p.종류말 + (x.p.모델 ? ' — ' + x.p.모델 : (x.d.nm ? ' — ' + x.d.nm : ''));
+  var k = 만들기('div', 'k', 머리);
+  if (x.새것) k.appendChild(만들기('span', 'tag', '새로'));
+  if (보관.메모[x.키]) k.appendChild(만들기('span', 'tag note', '메모'));
+  w.appendChild(k);
+  var s = 만들기('div', 's');
+  if (x.p.상태.length) { var b = 만들기(x.등급 === 3 ? 'b' : 'span', '', x.p.상태.join(' · ')); s.appendChild(b); s.appendChild(document.createTextNode('  ')); }
+  s.appendChild(document.createTextNode([x.p.제조사, x.d.nm && x.p.모델 ? x.d.nm : ''].filter(Boolean).join(' · ') || (x.p.상태.length ? '' : '제조사 표시 없음')));
+  w.appendChild(s);
+  row.appendChild(w);
+  row.appendChild(세기칸(x));
+  row.appendChild(시간칸(x, now, x.d.sp, 90));
+  // 목록은 1초마다 다시 그린다. click 은 누름과 뗌이 같은 요소여야 해서 그 사이에 다시 그려지면 빠진다 — 누르는 순간에 받는다.
+  row.addEventListener('mousedown', function (ev) { if (ev.button !== 0) return; 고른.ble = (고른.ble === x.키) ? null : x.키; 그리기(); 자세히('ble'); });
+  return row;
+}
+function 와이줄(x, now) {
+  var row = 만들기('div', 'row' + (고른.wifi === x.키 ? ' sel' : '') + (x.사라짐 ? ' dim' : ''));
+  row.appendChild(배지(x));
+  var w = 만들기('div', 'what');
+  var k = 만들기('div', 'k', x.w.s || '(이름 숨김)');
+  if (x.새것) k.appendChild(만들기('span', 'tag', '새로'));
+  if (보관.메모[x.키]) k.appendChild(만들기('span', 'tag note', '메모'));
+  w.appendChild(k);
+  w.appendChild(만들기('div', 's', x.p.종류 + (x.p.대역 ? ' · ' + x.p.대역 : '')));
+  row.appendChild(w);
+  row.appendChild(세기칸(x));
+  row.appendChild(시간칸(x, now, x.w.sp, 600));
+  row.addEventListener('mousedown', function (ev) { if (ev.button !== 0) return; 고른.wifi = (고른.wifi === x.키) ? null : x.키; 그리기(); 자세히('wifi'); });
+  return row;
+}
+
+// ── Wi-Fi 채널 그래프: 공유기 · 핫스팟마다 산 하나. 가로는 채널, 높이는 세기.
+//    빨강 = 확인, 주황 = 주의, 초록 = 기준(원래 있던 것), 회색 = 그 밖. 산을 누르면 그 항목이 펴진다.
+function 채널그림(vw, now) {
+  var ns = 'http://www.w3.org/2000/svg';
+  var box = $('listWifi'), W = Math.max(340, box.clientWidth - 4), H = Math.max(240, Math.min(380, box.clientHeight - 30));
+  var s = document.createElementNS(ns, 'svg'); s.setAttribute('class', 'chan'); s.setAttribute('viewBox', '0 0 ' + W + ' ' + H); s.setAttribute('width', W); s.setAttribute('height', H);
+  var el = function (tag, at, txt) { var e = document.createElementNS(ns, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; s.appendChild(e); return e; };
+  var top = 16, bot = H - 30, L = 34, R = W - 8;
+  var y = function (r) { return bot - Math.max(0, Math.min(1, (r + 95) / 65)) * (bot - top); };
+  var 다섯 = vw.some(function (x) { return 판별.채널(x.w.fq).대역 === '5'; });
+  var 나눔 = 다섯 ? L + (R - L) * 0.4 : R;
+  var x24 = function (ch) { return L + (ch + 1) / 17 * (나눔 - L - (다섯 ? 14 : 0)); };
+  var x5 = function (ch) { return 나눔 + 10 + (ch - 30) / 141 * (R - 나눔 - 10); };
+  [-40, -60, -80].forEach(function (r) {
+    el('line', { x1: L, x2: R, y1: y(r), y2: y(r), stroke: '#e6e9ee' });
+    el('text', { x: L - 5, y: y(r) + 3, 'font-size': 10, fill: '#8a94a3', 'text-anchor': 'end' }, r);
+  });
+  el('line', { x1: L, x2: R, y1: bot, y2: bot, stroke: '#c9d2df' });
+  [1, 6, 11, 14].forEach(function (c) { el('text', { x: x24(c), y: bot + 13, 'font-size': 10, fill: '#5d6878', 'text-anchor': 'middle' }, c); });
+  el('text', { x: (L + (다섯 ? 나눔 - 14 : R)) / 2, y: H - 3, 'font-size': 10.5, fill: '#5d6878', 'text-anchor': 'middle', 'font-weight': 700 }, '2.4GHz 채널');
+  if (다섯) {
+    el('line', { x1: 나눔, x2: 나눔, y1: top, y2: bot, stroke: '#c9d2df', 'stroke-dasharray': '3 3' });
+    [36, 52, 100, 124, 149, 165].forEach(function (c) { el('text', { x: x5(c), y: bot + 13, 'font-size': 10, fill: '#5d6878', 'text-anchor': 'middle' }, c); });
+    el('text', { x: (나눔 + R) / 2, y: H - 3, 'font-size': 10.5, fill: '#5d6878', 'text-anchor': 'middle', 'font-weight': 700 }, '5GHz 채널');
+  }
+  var 색 = function (x) { return x.등급 === 3 ? '#c62828' : x.등급 === 2 ? '#d28a1a' : x.기준 ? '#1e7a46' : '#7d8a9c'; };
+  // 약한 것부터 그려 센 것 · 중요한 것이 위에 오게 한다
+  vw.slice().sort(function (a, b) { return (a.등급 - b.등급) || (a.r - b.r); }).forEach(function (x) {
+    var c = 판별.채널(x.w.fq); if (c.대역 !== '2.4' && c.대역 !== '5') return;
+    var 폭 = x.w.w || 20, 가운데 = (x.w.cc && 폭 > 20) ? x.w.cc : c.번호;
+    var 반 = c.대역 === '2.4' ? (폭 >= 40 ? 4 : 2) : 폭 / 10;
+    var X = c.대역 === '2.4' ? x24 : x5;
+    var xa = X(가운데 - 반), xb = X(가운데 + 반), xm = X(가운데), yp = y(x.r), col = 색(x), 골랐다 = 고른.wifi === x.키;
+    var p = el('path', { d: 'M' + xa.toFixed(1) + ',' + bot + ' Q' + xm.toFixed(1) + ',' + (2 * yp - bot).toFixed(1) + ' ' + xb.toFixed(1) + ',' + bot,
+      fill: col, 'fill-opacity': 골랐다 ? 0.3 : 0.12, stroke: col, 'stroke-width': (x.등급 === 3 || 골랐다) ? 2.4 : 1.4, style: 'cursor:pointer' });
+    if (x.사라짐) p.setAttribute('stroke-dasharray', '4 3');
+    p.addEventListener('mousedown', function (ev) { if (ev.button !== 0) return; 고른.wifi = (고른.wifi === x.키) ? null : x.키; 그리기(); 자세히('wifi'); });
+    if (x.등급 >= 2 || x.r >= -70 || 골랐다) {
+      el('text', { x: xm, y: yp - 5, 'font-size': 10.5, fill: col, 'text-anchor': 'middle', 'font-weight': x.등급 >= 2 ? 700 : 500, style: 'pointer-events:none' },
+        (x.w.s || '(이름 숨김)').slice(0, 18) + (x.새것 ? ' (새로)' : ''));
+    }
+  });
+  var wrap = 만들기('div', 'chanwrap');
+  wrap.appendChild(s);
+  wrap.appendChild(만들기('div', 'chanhelp', '산 하나가 Wi-Fi 하나입니다. 높을수록 가깝습니다. 빨강 확인, 주황 주의, 초록 기준. 산을 누르면 자세한 내용이 열립니다.'));
+  return wrap;
+}
+
+function 그리기() {
+  if (!상태) return;
+  var now = 상태.now;
+  var bs = 상태.ble, ws = 상태.wifi;
+  var cb = $('chipBle'), cw = $('chipWifi');
+  var 블루됨 = bs.status === '수신 중';
+  cb.className = 'chip ' + (블루됨 ? 'ok' : 'bad'); cb.textContent = '블루투스 ' + bs.status;
+  var 와이됨 = ws.status === '스캔 중';
+  cw.className = 'chip ' + (와이됨 ? 'ok' : (ws.status === '시작 전' ? '' : 'bad'));
+  cw.textContent = 'Wi-Fi ' + ws.status + (ws.lastScan ? ' · ' + 시각(ws.lastScan) : '');
+
+  var 경고 = [];
+  if (!블루됨) 경고.push('블루투스를 듣지 못하고 있습니다. 스마트폰 설정에서 블루투스와 위치(GPS)를 켜 주세요.' + (bs.error ? ' (' + bs.error + ')' : ''));
+  if (!와이됨 && ws.status !== '시작 전') 경고.push('Wi-Fi 목록을 읽지 못하고 있습니다. ' + (ws.error || ''));
+  $('warn').textContent = 경고.join('  ');
+
+  var 살블루 = 블루.filter(function (x) { return !x.사라짐; }), 살와이 = 와이.filter(function (x) { return !x.사라짐; });
+  $('n3').textContent = 살블루.filter(function (x) { return x.등급 === 3; }).length + 살와이.filter(function (x) { return x.등급 === 3; }).length;
+  $('nNew').textContent = 블루.filter(function (x) { return x.새것 && x.등급 >= 2; }).length;
+  $('nHot').textContent = 와이.filter(function (x) { return x.새것; }).length;
+  $('n3').parentNode.className = 'bn hot' + ($('n3').textContent !== '0' ? ' has' : '');
+  var bb = $('btnBase'), band = $('band');
+  if (보관.기준시각) {
+    var 분 = Math.max(0, Math.floor((now - 보관.기준시각) / 60000));
+    band.className = 'band on';
+    $('bandTitle').textContent = '시험 중';
+    $('bandSub').textContent = 시각(보관.기준시각).slice(0, 5) + ' 시작 · ' + 분 + '분 지남 · 빨간 「확인」이 뜨면 그 줄을 눌러 보고 눈으로 확인하세요';
+    bb.textContent = '시험 종료'; bb.className = 'btn stop';
+    bb.title = '기록과 교시 요약을 저장하고 이번 시험을 마칩니다.';
+  } else {
+    band.className = 'band';
+    $('bandTitle').textContent = '시험 시작 전';
+    $('bandSub').textContent = '학생이 들어오기 전에 3~5분 켜 둔 뒤 [시험 시작]을 누르세요. 그때 있던 신호는 「기준」으로 빠집니다';
+    bb.textContent = '시험 시작'; bb.className = 'btn main';
+    bb.title = '지금 보이는 신호를 「원래 있던 것」으로 등록하고 시험을 시작합니다.';
+  }
+
+  var lb = $('listBle'), lw = $('listWifi');
+  var 위치b = lb.scrollTop, 위치w = lw.scrollTop;
+  var vb = 블루.filter(function (x) { return 거름(x, now); }).sort(차례);
+  var vw = 와이.filter(function (x) { return 거름(x, now); }).sort(차례);
+  $('cntBle').textContent = vb.length + ' / ' + 블루.length;
+  $('cntWifi').textContent = vw.length + ' / ' + 와이.length;
+  lb.textContent = ''; lw.textContent = '';
+  if (!vb.length) lb.appendChild(만들기('div', 'empty', 블루.length ? '거름 조건에 맞는 신호가 없습니다.' : '아직 들린 신호가 없습니다.'));
+  vb.slice(0, 400).forEach(function (x) { lb.appendChild(블루줄(x, now)); });
+  if (!vw.length) lw.appendChild(만들기('div', 'empty', 와이.length ? '거름 조건에 맞는 Wi-Fi 가 없습니다.' : '아직 잡힌 Wi-Fi 가 없습니다.'));
+  if (보관.와이보기 === '채널' && vw.length) lw.appendChild(채널그림(vw, now));
+  else vw.slice(0, 400).forEach(function (x) { lw.appendChild(와이줄(x, now)); });
+  lb.scrollTop = 위치b; lw.scrollTop = 위치w;
+}
+
+// ── 고른 줄의 자세한 값과 세기 그래프
+var 그래프값 = { ble: null, wifi: null };
+function 큰그림(hist, now, 폭px) {
+  // 그림 폭을 놓일 자리의 실제 폭에 맞춘다 — 늘여 그리면 글자가 가로로 퍼진다.
+  var ns = 'http://www.w3.org/2000/svg', W = Math.max(240, Math.round(폭px || 600)), H = 110;
+  var s = document.createElementNS(ns, 'svg'); s.setAttribute('class', 'graph'); s.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  var 줄 = function (y, 글) {
+    var l = document.createElementNS(ns, 'line'); l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('stroke', '#e6e9ee'); s.appendChild(l);
+    var t = document.createElementNS(ns, 'text'); t.setAttribute('x', 4); t.setAttribute('y', y - 2); t.setAttribute('font-size', '10'); t.setAttribute('fill', '#8a94a3'); t.textContent = 글; s.appendChild(t);
+  };
+  var y = function (r) { return H - 6 - Math.max(0, Math.min(1, (r + 100) / 65)) * (H - 14); };
+  줄(y(-50), '-50 바로 곁'); 줄(y(-75), '-75'); 줄(y(-90), '-90');
+  if (!hist || !hist.length) return s;
+  var t0 = hist[0][0], t1 = Math.max(now, hist[hist.length - 1][0]), 폭 = Math.max(60000, t1 - t0);
+  var 토막 = [], 지금토막 = [];
+  // 15초 넘게 끊긴 자리는 선을 잇지 않는다 — 안 들린 동안을 들린 것처럼 그리지 않으려고.
+  for (var i = 0; i < hist.length; i++) {
+    if (i > 0 && hist[i][0] - hist[i - 1][0] > 15000) { 토막.push(지금토막); 지금토막 = []; }
+    지금토막.push(((hist[i][0] - t0) / 폭 * W).toFixed(1) + ',' + y(hist[i][1]).toFixed(1));
+  }
+  토막.push(지금토막);
+  토막.forEach(function (p) {
+    if (p.length === 1) p.push(p[0]);
+    var pl = document.createElementNS(ns, 'polyline'); pl.setAttribute('points', p.join(' ')); pl.setAttribute('fill', 'none'); pl.setAttribute('stroke', '#1f5fbf'); pl.setAttribute('stroke-width', '1.6'); pl.setAttribute('stroke-linecap', 'round');
+    s.appendChild(pl);
+  });
+  var tt = document.createElementNS(ns, 'text'); tt.setAttribute('x', W - 4); tt.setAttribute('y', H - 3); tt.setAttribute('font-size', '10'); tt.setAttribute('fill', '#8a94a3'); tt.setAttribute('text-anchor', 'end');
+  tt.textContent = 시각(t0) + ' ~ ' + 시각(t1); s.appendChild(tt);
+  return s;
+}
+function 자세히(kind) {
+  var box = $(kind === 'ble' ? 'detBle' : 'detWifi'), 키 = 고른[kind];
+  if (!키) { box.hidden = true; 그래프값[kind] = null; return; }
+  var 목록 = kind === 'ble' ? 블루 : 와이, x = null;
+  for (var i = 0; i < 목록.length; i++) if (목록[i].키 === 키) { x = 목록[i]; break; }
+  if (!x) { box.hidden = true; return; }
+  var now = 상태.now;
+  box.hidden = false; box.textContent = '';
+  var dl = 만들기('dl', 'kv');
+  var 줄 = function (k, v, mono) { if (v == null || v === '') return; dl.appendChild(만들기('dt', '', k)); dl.appendChild(만들기('dd', mono ? 'mono' : '', v)); };
+  if (kind === 'ble') {
+    box.appendChild(만들기('h3', '', x.p.종류말 + (x.p.모델 ? ' — ' + x.p.모델 : '')));
+    줄('상태', x.p.상태.join(' · '));
+    줄('왜 이렇게 봤나', x.p.근거.join(' / '));
+    줄('제조사', x.p.제조사);
+    줄('이름', x.d.nm);
+    줄('세기', x.r + ' (가장 셌을 때 ' + x.최고 + ')');
+    줄('거리 어림', (function () { var g = 거리(x); return 판별.거리글(g.m) + ' (가려진 정도에 따라 ' + g.낮 + '~' + g.높 + 'm, 벽 너머면 더 가까이 있어도 멀게 나옵니다)'; })());
+    줄('처음 · 마지막', 시각(x.처음) + ' · ' + 시각(x.마지막) + ' (' + 지난(x.마지막, now) + ')');
+    줄('주소', x.g.주소들.map(맥).join(' → ') + '  (' + x.p.주소꼴 + (x.이음 ? ', 바뀐 주소를 같은 기기로 이음 — 추정' : '') + ')', true);
+    줄('받은 횟수', String(x.d.n));
+    줄('제조사 값', (x.d.mf || []).map(function (m) { return m.c.toString(16).padStart(4, '0') + ':' + m.h; }).join('  '), true);
+    줄('서비스', (x.d.sv || []).join(' '), true);
+  } else {
+    box.appendChild(만들기('h3', '', x.w.s || '(이름 숨김)'));
+    줄('판단', x.p.종류);
+    줄('왜 이렇게 봤나', x.p.근거.join(' / '));
+    줄('세기', x.r + ' (가장 셌을 때 ' + x.최고 + ')');
+    줄('거리 어림', (function () { var g = 거리(x); return 판별.거리글(g.m) + ' (가려진 정도에 따라 ' + g.낮 + '~' + g.높 + 'm, 벽 너머면 더 가까이 있어도 멀게 나옵니다)'; })());
+    줄('대역 · 채널', x.p.대역 + (x.w.fq ? ' · ' + 판별.채널(x.w.fq).번호 + '번 채널 (' + (x.w.fq / 1000) + 'MHz, 폭 ' + (x.w.w || 20) + 'MHz)' : ''));
+    줄('암호', x.p.잠김 ? '걸려 있음' : '없음(열린 망)');
+    줄('처음 · 마지막', 시각(x.처음) + ' · ' + 시각(x.마지막) + ' (' + 지난(x.마지막, now) + ')');
+    줄('주소', 맥(x.w.b) + (x.p.임의주소 ? '  (임의로 만든 꼴)' : '  (제조사가 박은 꼴)'), true);
+    줄('표식', (x.w.ou || []).join(' '), true);
+  }
+  box.appendChild(dl);
+  var 자리 = 만들기('div');
+  box.appendChild(자리);
+  자리.appendChild(큰그림(그래프값[kind] && 그래프값[kind].키 === 키 ? 그래프값[kind].값 : null, now, 자리.clientWidth));
+  var nr = 만들기('div', 'noterow');
+  var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '메모 (예: 2분단 3번 쪽, 확인함)'; inp.value = 보관.메모[키] || '';
+  inp.addEventListener('input', function () { if (inp.value.trim()) 보관.메모[키] = inp.value; else delete 보관.메모[키]; 보관쓰기(); });
+  inp.addEventListener('focus', function () { 입력중 = true; }); inp.addEventListener('blur', function () { 입력중 = false; });
+  nr.appendChild(inp);
+  var cb = 만들기('button', 'btn', '이 항목 캡처');
+  cb.addEventListener('mousedown', function (ev) { if (ev.button !== 0) return; ev.preventDefault(); 항목캡처(kind); });
+  nr.appendChild(cb);
+  box.appendChild(nr);
+
+  // 그래프는 여러 주소를 이은 경우 주소마다 받아 붙인다.
+  var ids = kind === 'ble' ? x.g.주소들 : [x.w.b];
+  Promise.all(ids.map(function (id) { return fetch('/hist?k=' + kind + '&id=' + id).then(function (r) { return r.json(); }); })).then(function (rs) {
+    var 모음 = [].concat.apply([], rs).sort(function (p, q) { return p[0] - q[0]; });
+    그래프값[kind] = { 키: 키, 값: 모음 };
+    if (고른[kind] === 키 && !입력중) { 자리.textContent = ''; 자리.appendChild(큰그림(모음, 상태.now, 자리.clientWidth)); }
+  }).catch(function () {});
+}
+var 입력중 = false;
+
+// ── 단추
+// 묻는 창 — 브라우저 기본 확인 창 대신 화면 안의 창으로 묻는다. 예 = true.
+var 묻기끝 = null;
+function 묻기(제목, 글, 예글, 위험) {
+  $('askT').textContent = 제목; $('askB').textContent = 글;
+  $('askYes').textContent = 예글 || '확인'; $('askYes').className = 'btn ' + (위험 ? 'danger' : 'main');
+  $('ask').hidden = false; $('askNo').focus();
+  return new Promise(function (ok) { 묻기끝 = ok; });
+}
+function 묻기닫기(값) { $('ask').hidden = true; var f = 묻기끝; 묻기끝 = null; if (f) f(값); }
+$('askYes').addEventListener('click', function () { 묻기닫기(true); });
+$('askNo').addEventListener('click', function () { 묻기닫기(false); });
+$('ask').addEventListener('click', function (ev) { if (ev.target === this) 묻기닫기(false); });
+
+function 시험비우기() {
+  보관.기준시각 = 0; 보관.기준블루 = []; 보관.기준와이 = []; 보관.메모 = {}; 보관.확인이력 = {}; 안본것 = [];
+  보관쓰기(); 띠그리기();
+  고른 = { ble: null, wifi: null }; 세션표 = 날짜글(Date.now());
+}
+function 시험시작() {
+  보관.기준시각 = 상태.now;
+  보관.기준블루 = 상태.ble.list.map(function (d) { return d.a; });
+  보관.기준와이 = 상태.wifi.list.map(function (w) { return w.b; });
+  보관.확인이력 = {}; 안본것 = [];                 // 시험 시작이 기준이다 — 그 앞의 「확인」은 요약에 넣지 않는다
+  보관쓰기(); 셈(상태); 그리기(); 띠그리기();
+  알림('시험 시작 — 지금 있던 블루투스 ' + 보관.기준블루.length + '개, Wi-Fi ' + 보관.기준와이.length + '개는 「기준」으로 뺐습니다.');
+}
+// 시험 종료: 기록과 교시 요약을 저장하고, 모은 목록을 비워 다음 시험을 준비한다. 프로그램은 켜 둔다.
+function 시험종료() {
+  return 저장(true).then(function () { return 요약캡처(true); }).then(function () { return 부름('POST', '/clear'); }).then(function () {
+    시험비우기();
+    알림('시험을 종료했습니다. 기록과 교시 요약을 저장했습니다 — [저장 → 저장된 폴더 열기]');
+  });
+}
+$('btnBase').addEventListener('click', function () {
+  if (!상태) return;
+  if (!보관.기준시각) { 시험시작(); return; }
+  묻기('시험을 종료할까요?', '기록과 교시 요약 한 장을 저장한 뒤, 모은 목록을 비우고 다음 시험을 준비합니다.\n프로그램은 켜진 채로 있습니다.', '시험 종료', true)
+    .then(function (예) { if (예) 시험종료(); });
+});
+$('selSort').value = 보관.정렬;
+$('selSort').addEventListener('change', function () { 보관.정렬 = this.value; 보관쓰기(); 그리기(); });
+$('btnView').addEventListener('click', function (ev) { ev.stopPropagation(); $('viewList').hidden = !$('viewList').hidden; $('menuList').hidden = true; });
+$('viewList').addEventListener('click', function (ev) { ev.stopPropagation(); });      // 체크 칸을 누르는 동안은 닫지 않는다
+['fNear', 'fBase', 'fNoise', 'fGone'].forEach(function (id) { $(id).addEventListener('change', 그리기); });
+// 범위: 세기 문턱. 「확인」 등급과 「범위 안의 것만」 거름이 이 값을 같이 쓴다.
+var 범위말 = function (r) { return r >= -55 ? '바로 곁만' : r >= -65 ? '가까운 자리까지' : r >= -78 ? '교실 안쯤까지' : r >= -87 ? '옆 교실 · 복도까지' : '들리는 것 전부'; };
+function 문턱그리기() { $('rngV').textContent = '지금: ' + 범위말(보관.문턱) + ' (세기 ' + 보관.문턱 + ' 이상)'; }
+보관.문턱 = Math.max(-95, Math.min(-50, Number(보관.문턱) || -75));
+$('rng').value = -보관.문턱; 문턱그리기();
+$('rng').addEventListener('input', function () { 보관.문턱 = -Number(this.value); 보관쓰기(); 문턱그리기(); if (상태) { 셈(상태); 그리기(); } });
+
+function csv만들기() {
+  var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var rows = [['구분', '등급', '종류', '이름 · 모델', '상태', '제조사', '주소', '세기(지금)', '세기(최고)', '처음 본 시각', '마지막 시각', '기준에 듦', '기준 뒤 새로', '확인된 시각', '메모', '시험실'].map(q).join(',')];
+  var 확 = function (k) { var h = 보관.확인이력[k]; return h ? 날(h.t) : ''; };
+  var 날 = function (ms) { var d = new Date(ms); return d.toLocaleDateString('sv-SE') + ' ' + 시각(ms); };
+  블루.slice().sort(차례).forEach(function (x) {
+    rows.push(['블루투스', 등급말[x.등급], x.p.종류말, x.p.모델 || x.d.nm, x.p.상태.join(' · '), x.p.제조사, x.g.주소들.map(맥).join(' > '), x.r, x.최고, 날(x.처음), 날(x.마지막), x.기준 ? '예' : '', x.새것 ? '예' : '', 확(x.키), 보관.메모[x.키] || '', 보관.시험실].map(q).join(','));
+  });
+  와이.slice().sort(차례).forEach(function (x) {
+    rows.push(['Wi-Fi', 등급말[x.등급], x.p.종류, x.w.s || '(이름 숨김)', x.p.대역, '', 맥(x.w.b), x.r, x.최고, 날(x.처음), 날(x.마지막), x.기준 ? '예' : '', x.새것 ? '예' : '', 확(x.키), 보관.메모[x.키] || '', 보관.시험실].map(q).join(','));
+  });
+  return '﻿' + rows.join('\r\n');
+}
+function 저장(조용히) {
+  if (!상태) return Promise.resolve();
+  var 이름 = '신호기록_' + 세션표 + (보관.시험실 ? '_' + 보관.시험실 : '') + '.csv';
+  return 부름('POST', '/save?name=' + encodeURIComponent(이름), csv만들기()).then(function (r) {
+    if (!r.ok) throw new Error('저장 실패 ' + r.status);
+    return r.text();
+  }).then(function (길) { if (!조용히) 알림('저장했습니다 — ' + 길); }).catch(function (e) { if (!조용히) 알림('저장하지 못했습니다: ' + e.message); });
+}
+$('btnSave').addEventListener('click', function () { 저장(false); });
+function 와이보기맞춤() { $('segList').className = 보관.와이보기 === '채널' ? '' : 'on'; $('segChan').className = 보관.와이보기 === '채널' ? 'on' : ''; }
+$('segList').addEventListener('click', function () { 보관.와이보기 = '목록'; 보관쓰기(); 와이보기맞춤(); 그리기(); });
+$('segChan').addEventListener('click', function () { 보관.와이보기 = '채널'; 보관쓰기(); 와이보기맞춤(); 그리기(); });
+와이보기맞춤();
+$('btnMenu').addEventListener('click', function (ev) { ev.stopPropagation(); $('menuList').hidden = !$('menuList').hidden; $('viewList').hidden = true; });
+document.addEventListener('click', function () { $('menuList').hidden = true; $('viewList').hidden = true; });      // 고르거나 딴 데를 누르면 닫힌다
+$('btnHelp').addEventListener('click', function () { $('help').hidden = false; });
+$('helpClose').addEventListener('click', function () { $('help').hidden = true; });
+$('help').addEventListener('click', function (ev) { if (ev.target === this) this.hidden = true; });
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { $('help').hidden = true; $('menuList').hidden = true; $('viewList').hidden = true; if (!$('ask').hidden) 묻기닫기(false); } });
+
+// ── 화면 그림(PNG)으로 남기기
+//    요소를 SVG 의 foreignObject 에 담아 그린다 — 바깥 도구 없이 브라우저만으로 된다.
+//    화면에 보이는 부분만이 아니라 목록 처음부터 끝까지 담으려고 창을 찍지 않고 다시 그린다.
+function 날짜초(ms) { var d = new Date(ms); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
+function 캡처틀(제목, 폭) {
+  var w = 만들기('div', 'shot'); w.style.width = 폭 + 'px';
+  var h = 만들기('div', 'shead');
+  h.appendChild(만들기('div', 't1', 제목));
+  var d = new Date(상태.now);
+  var 줄 = [d.toLocaleDateString('sv-SE') + ' ' + 시각(상태.now)];
+  if (보관.시험실) 줄.push('시험실 ' + 보관.시험실);
+  줄.push(보관.기준시각 ? ('시험 시작 ' + 시각(보관.기준시각)) : '시험 시작 누르지 않음');
+  줄.push('탐지 범위 ' + 범위말(보관.문턱) + '(세기 ' + 보관.문턱 + ' 이상)');
+  h.appendChild(만들기('div', 't2', 줄.join('  ·  ')));
+  w.appendChild(h);
+  return w;
+}
+function 그림만들기(틀) {
+  // 높이를 재려고 잠깐 화면 밖에 붙인다.
+  틀.style.position = 'absolute'; 틀.style.left = '-20000px'; 틀.style.top = '0';
+  document.body.appendChild(틀);
+  var W = 틀.offsetWidth, H = 틀.offsetHeight;
+  틀.style.position = ''; 틀.style.left = ''; 틀.style.top = '';
+  var 글 = new XMLSerializer().serializeToString(틀);
+  document.body.removeChild(틀);
+  var css = document.querySelector('style').textContent;
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">'
+    + '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + css.replace(/</g, '&lt;') + '</style>' + 글 + '</div></foreignObject></svg>';
+  return new Promise(function (ok, no) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var 배 = 1.5, c = document.createElement('canvas');
+        c.width = Math.round(W * 배); c.height = Math.round(H * 배);
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { if (b && b.size > 0) ok(b); else no(new Error('그림을 만들지 못했습니다')); }, 'image/png');
+      } catch (e) { no(e); }
+    };
+    img.onerror = function () { no(new Error('그림을 그리지 못했습니다')); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+function 그림저장(이름, blob) {
+  return 부름('POST', '/save?name=' + encodeURIComponent(이름), blob).then(function (r) {
+    if (!r.ok) throw new Error('저장 실패 ' + r.status);
+    return r.text();
+  });
+}
+var 캡처쪽줄 = 250;      // 한 장에 담는 줄 수 — 너무 길면 브라우저가 그림을 못 만든다
+function 목록캡처() {
+  if (!상태) return;
+  var now = 상태.now;
+  var vb = 블루.filter(function (x) { return 거름(x, now); }).sort(차례);
+  var vw = 와이.filter(function (x) { return 거름(x, now); }).sort(차례);
+  var 거름말 = ['fNear', 'fBase', 'fNoise', 'fGone'].filter(function (id) { return $(id).checked; }).map(function (id) { return $(id).parentNode.textContent.trim(); });
+  // 한 줄로 늘어놓고 장으로 자른다: [머리][줄…][머리][줄…]
+  var 조각 = [];
+  조각.push(function () { return 만들기('div', 'ssec', '블루투스 — ' + vb.length + '개 (전체 ' + 블루.length + '개 중)'); });
+  vb.forEach(function (x) { 조각.push(function () { return 블루줄(x, now); }); });
+  조각.push(function () { return 만들기('div', 'ssec', 'Wi-Fi — ' + vw.length + '개 (전체 ' + 와이.length + '개 중)'); });
+  vw.forEach(function (x) { 조각.push(function () { return 와이줄(x, now); }); });
+  var 장수 = Math.max(1, Math.ceil(조각.length / 캡처쪽줄));
+  var 표 = 날짜초(now), 길들 = [];
+  알림('목록을 그림으로 만드는 중입니다…');
+  var 한장 = function (i) {
+    if (i >= 장수) return Promise.resolve();
+    var 틀 = 캡처틀('시험 신호 탐지기 — 목록' + (장수 > 1 ? ' (' + (i + 1) + '/' + 장수 + ')' : ''), 900);
+    if (i === 0) 틀.appendChild(만들기('div', 't2', '거름: ' + (거름말.length ? 거름말.join(' / ') : '없음(전부 표시)')));
+    조각.slice(i * 캡처쪽줄, (i + 1) * 캡처쪽줄).forEach(function (f) { 틀.appendChild(f()); });
+    틀.appendChild(만들기('div', 'sfoot', '표시는 모두 추정입니다. 신호만으로 단정하지 않습니다.  ·  Made by ool-man, Daewon High School  ·  버전 ' + 상태.ver));
+    var 이름 = '목록_' + 표 + (보관.시험실 ? '_' + 보관.시험실 : '') + (장수 > 1 ? '_' + (i + 1) : '') + '.png';
+    return 그림만들기(틀).then(function (b) { return 그림저장(이름, b); }).then(function (길) { 길들.push(길); return 한장(i + 1); });
+  };
+  한장(0).then(function () { 알림('목록 그림 ' + 길들.length + '장을 저장했습니다 — ' + 길들[0]); })
+    .catch(function (e) { 알림('캡처하지 못했습니다: ' + e.message); });
+}
+function 항목캡처(kind) {
+  var 키 = 고른[kind]; if (!키 || !상태) return;
+  var 목록 = kind === 'ble' ? 블루 : 와이, x = null;
+  for (var i = 0; i < 목록.length; i++) if (목록[i].키 === 키) { x = 목록[i]; break; }
+  if (!x) return;
+  var now = 상태.now;
+  var 틀 = 캡처틀('시험 신호 탐지기 — ' + (kind === 'ble' ? '블루투스' : 'Wi-Fi') + ' 항목', 760);
+  틀.appendChild(kind === 'ble' ? 블루줄(x, now) : 와이줄(x, now));
+  var 상자 = $(kind === 'ble' ? 'detBle' : 'detWifi').cloneNode(true);
+  상자.removeAttribute('id'); 상자.hidden = false;
+  var nr = 상자.querySelector('.noterow'); if (nr) nr.parentNode.removeChild(nr);   // 입력 칸은 그림에 값이 안 찍힌다 — 글로 바꿔 넣는다
+  틀.appendChild(상자);
+  if (보관.메모[키]) 틀.appendChild(만들기('div', 'memo', '메모: ' + 보관.메모[키]));
+  틀.appendChild(만들기('div', 'sfoot', '표시는 모두 추정입니다. 신호만으로 단정하지 않습니다.  ·  Made by ool-man, Daewon High School  ·  버전 ' + 상태.ver));
+  var 이름말 = (kind === 'ble' ? (x.p.모델 || x.d.nm || x.p.종류말) : (x.w.s || '이름숨김')).replace(/[^0-9A-Za-z가-힣 _-]/g, '').trim().slice(0, 30);
+  var 이름 = '항목_' + 날짜초(now) + '_' + (이름말 || kind) + '.png';
+  그림만들기(틀).then(function (b) { return 그림저장(이름, b); })
+    .then(function (길) { 알림('항목 그림을 저장했습니다 — ' + 길); })
+    .catch(function (e) { 알림('캡처하지 못했습니다: ' + e.message); });
+}
+$('btnShot').addEventListener('click', 목록캡처);
+
+// ── 교시 요약 한 장
+//    기준 등록 뒤에 「확인」이 된 적 있는 것 · 새로 나타난 주의 신호 · 메모를 단 것만 추려 한 장으로 남긴다.
+function 줄말(x, kind) {
+  if (kind === 'ble') return [x.p.종류말, x.p.모델 || x.d.nm, x.p.상태.join(' · '), x.p.제조사].filter(Boolean).join(' / ');
+  return [(x.w.s || '(이름 숨김)'), x.p.종류, x.p.대역].filter(Boolean).join(' / ');
+}
+function 요약줄들() {
+  var 찾기 = {}, out = [], 넣음 = {};
+  블루.forEach(function (x) { 찾기[x.키] = { x: x, kind: 'ble' }; });
+  와이.forEach(function (x) { 찾기[x.키] = { x: x, kind: 'wifi' }; });
+  var 넣기 = function (키, 까닭) {
+    var f = 찾기[키], h = 보관.확인이력[키];
+    if (넣음[키]) { if (넣음[키].까닭.indexOf(까닭) < 0) 넣음[키].까닭.push(까닭); return; }
+    var row = { 키: 키, 까닭: [까닭], 구분: f ? (f.kind === 'ble' ? '블루투스' : 'Wi-Fi') : (h && h.k) || '',
+      확인시각: h ? h.t : 0, 말: h ? h.말 : (f ? 줄말(f.x, f.kind) : ''), 지금말: f ? 줄말(f.x, f.kind) : '',
+      최고: f ? f.x.최고 : (h ? h.r : null), 처음: f ? f.x.처음 : (h ? h.t : 0), 마지막: f ? f.x.마지막 : (h ? h.t : 0), 메모: 보관.메모[키] || '' };
+    넣음[키] = row; out.push(row);
+  };
+  Object.keys(보관.확인이력).forEach(function (k) { 넣기(k, '확인'); });
+  블루.concat(와이).forEach(function (x) { if (x.새것 && x.등급 >= 2) 넣기(x.키, '새로'); });
+  Object.keys(보관.메모).forEach(function (k) { 넣기(k, '메모'); });
+  out.sort(function (a, b) { return (a.확인시각 || a.처음) - (b.확인시각 || b.처음); });
+  return out;
+}
+var 요약쪽줄 = 40;
+function 요약캡처(조용히) {
+  if (!상태) return Promise.resolve();
+  var now = 상태.now, 줄 = 요약줄들();
+  var 확인수 = 줄.filter(function (r) { return r.까닭.indexOf('확인') >= 0; }).length;
+  var 새수 = 줄.filter(function (r) { return r.까닭.indexOf('새로') >= 0; }).length;
+  var 장수 = Math.max(1, Math.ceil(줄.length / 요약쪽줄)), 표 = 날짜초(now), 길들 = [];
+  var 한장 = function (i) {
+    if (i >= 장수) return Promise.resolve();
+    var 틀 = 캡처틀('시험 신호 탐지기 — 교시 요약' + (장수 > 1 ? ' (' + (i + 1) + '/' + 장수 + ')' : ''), 980);
+    if (i === 0) {
+      var 요 = 만들기('div', 'sumbox');
+      var 칸 = function (n, t) { var c = 만들기('div', 'sumtile'); c.appendChild(만들기('div', 'n', String(n))); c.appendChild(만들기('div', 't', t)); 요.appendChild(c); };
+      칸(확인수, '확인된 신호'); 칸(새수, '시험 시작 뒤 새로 나타난 주의 신호'); 칸(블루.length, '들은 블루투스 주소'); 칸(와이.length, '들은 Wi-Fi');
+      틀.appendChild(요);
+      틀.appendChild(만들기('div', 't2', '들은 시간 ' + 시각(상태.started) + ' ~ ' + 시각(now)
+        + (보관.기준시각 ? '  ·  아래는 시험 시작(' + 시각(보관.기준시각) + ') 뒤의 것입니다.' : '  ·  [시험 시작]을 누르지 않아 「확인」 · 「새로」를 가리지 못했습니다.')));
+    }
+    var 이쪽 = 줄.slice(i * 요약쪽줄, (i + 1) * 요약쪽줄);
+    if (!줄.length) 틀.appendChild(만들기('div', 'sumnone', '확인된 신호 · 새로 나타난 주의 신호 · 메모가 없습니다.'));
+    else {
+      var tb = 만들기('table', 'sum'), hr = 만들기('tr');
+      ['구분', '까닭', '확인된 시각', '내용', '세기(최고)', '처음 ~ 마지막', '메모'].forEach(function (h) { hr.appendChild(만들기('th', '', h)); });
+      tb.appendChild(hr);
+      이쪽.forEach(function (r) {
+        var tr = 만들기('tr');
+        tr.appendChild(만들기('td', '', r.구분));
+        tr.appendChild(만들기('td', r.까닭.indexOf('확인') >= 0 ? 'hot' : '', r.까닭.join(' · ')));
+        tr.appendChild(만들기('td', 'num', r.확인시각 ? 시각(r.확인시각) : ''));
+        var c = 만들기('td', '', r.말 || r.지금말);
+        if (r.지금말 && r.말 && r.지금말 !== r.말) c.appendChild(만들기('div', 'sub', '끝날 때: ' + r.지금말));
+        tr.appendChild(c);
+        tr.appendChild(만들기('td', 'num', r.최고 == null ? '' : r.최고 + ' ' + 판별.거리말(r.최고)));
+        tr.appendChild(만들기('td', 'num', (r.처음 ? 시각(r.처음) : '') + ' ~ ' + (r.마지막 ? 시각(r.마지막) : '')));
+        tr.appendChild(만들기('td', '', r.메모));
+        tb.appendChild(tr);
+      });
+      틀.appendChild(tb);
+    }
+    틀.appendChild(만들기('div', 'sfoot', '표시는 모두 추정입니다. 신호만으로 단정하지 않습니다.  ·  Made by ool-man, Daewon High School  ·  버전 ' + 상태.ver));
+    var 이름 = '요약_' + 표 + (보관.시험실 ? '_' + 보관.시험실 : '') + (장수 > 1 ? '_' + (i + 1) : '') + '.png';
+    return 그림만들기(틀).then(function (b) { return 그림저장(이름, b); }).then(function (길) { 길들.push(길); return 한장(i + 1); });
+  };
+  return 한장(0).then(function () { if (!조용히) 알림('교시 요약 ' + 길들.length + '장을 저장했습니다 — ' + 길들[0]); })
+    .catch(function (e) { if (!조용히) 알림('요약을 만들지 못했습니다: ' + e.message); });
+}
+$('btnSum').addEventListener('click', function () { 요약캡처(false); });
+
+// ── 조용한 알림
+//    기준 등록 뒤에 「확인」 신호가 새로 생기면 위에 띠를 띄우고, 창을 안 보고 있으면 작업 표시줄 단추를 깜빡인다.
+var 안본것 = [];
+function 알림살피기() {
+  if (!상태 || !보관.기준시각) return;          // 기준 전에는 등교 중인 학생 기기가 쏟아진다 — 알리지 않는다
+  var now = 상태.now, 새로생김 = 0, 바뀜 = false;
+  var 보기 = function (x, kind) {
+    if (x.등급 !== 3 || x.사라짐) return;
+    var h = 보관.확인이력[x.키];
+    if (!h) {
+      보관.확인이력[x.키] = { t: now, 말: 줄말(x, kind), r: x.r, k: kind === 'ble' ? '블루투스' : 'Wi-Fi' };
+      안본것.push({ 키: x.키, kind: kind, 말: 줄말(x, kind), r: x.r });
+      새로생김++; 바뀜 = true;
+    } else if (x.r > h.r) { h.r = x.r; 바뀜 = true; }
+  };
+  블루.forEach(function (x) { 보기(x, 'ble'); });
+  와이.forEach(function (x) { 보기(x, 'wifi'); });
+  if (바뀜) 보관쓰기();
+  if (새로생김 && 보관.알림켬) 부름('POST', '/alert').catch(function () {});
+  띠그리기();
+}
+function 띠그리기() {
+  var bar = $('alertbar');
+  // 창 제목은 영문으로 둔다 — 바로 아래 화면 머리의 한글 이름과 같은 글이 두 번 보이지 않게. 본체가 이 제목으로 창을 찾으니 바꾸면 Program.cs 의 Title 도 바꾼다.
+  document.title = (안본것.length ? '● 확인 ' + 안본것.length + '건 — ' : '') + 'Exam Signal Detector';
+  if (!안본것.length) { bar.hidden = true; return; }
+  bar.hidden = false;
+  $('alerttext').textContent = '새 「확인」 신호 ' + 안본것.length + '건 — '
+    + 안본것.slice(-3).reverse().map(function (a) { return a.말 + ' (' + a.r + ')'; }).join('   |   ') + (안본것.length > 3 ? '   …' : '');
+}
+$('alertok').addEventListener('click', function () {
+  var 끝 = 안본것[안본것.length - 1];
+  안본것 = [];
+  띠그리기();
+  if (끝) { 고른[끝.kind] = 끝.키; 그리기(); 자세히(끝.kind); }     // 가장 최근 것을 펴 보인다
+});
+$('fAlert').checked = !!보관.알림켬;
+$('fAlert').addEventListener('change', function () { 보관.알림켬 = this.checked; 보관쓰기(); });
+$('btnFolder').addEventListener('click', function () { 부름('POST', '/openfolder'); });
+$('btnReset').addEventListener('click', function () {
+  묻기('모은 목록을 비울까요?', '저장하지 않고 모은 목록, 시험 시작, 메모를 지웁니다.\n남길 기록이 있으면 먼저 [저장]에서 저장하세요.', '비우기', true).then(function (예) {
+    if (!예) return;
+    부름('POST', '/clear').then(function () { 시험비우기(); 알림('목록을 비웠습니다.'); });
+  });
+});
+$('btnQuit').addEventListener('click', function () {
+  var 글 = 보관.기준시각 ? '시험 중입니다. 기록과 교시 요약을 저장하고 탐지를 멈춘 뒤 프로그램을 닫습니다.' : '탐지를 멈추고 프로그램을 닫습니다. 지금까지의 기록은 저장합니다.';
+  묻기('프로그램을 종료할까요?', 글, '프로그램 종료', true).then(function (예) {
+    if (!예) return;
+    var 끝 = function () { return 부름('POST', '/quit').then(function () { document.body.textContent = '프로그램을 종료했습니다. 이 창을 닫으셔도 됩니다.'; window.close(); }); };
+    var 먼저 = (블루.length || 와이.length) ? 저장(true).then(function () { return 보관.기준시각 ? 요약캡처(true) : null; }) : Promise.resolve();
+    먼저.then(function () { if (보관.기준시각) 시험비우기(); return 끝(); }, 끝);
+  });
+});
+
+// ── 1초마다 받아 그린다. 창이 가려져 느려져도 본체가 다 모아 두므로 놓치는 것은 없다.
+var 받는중 = false, 마지막저장 = Date.now();
+function 돌기() {
+  if (받는중) return;
+  받는중 = true;
+  fetch('/state').then(function (r) { return r.json(); }).then(function (st) {
+    상태 = st;
+    if (!세션표) 세션표 = 날짜글(st.started);
+    if ($('ver').textContent !== '· 버전 ' + st.ver) { $('ver').textContent = '· 버전 ' + st.ver; $('helpVer').textContent = '시험 신호 탐지기 버전 ' + st.ver; }
+    // 프로그램을 새로 켰으면 지난번의 기준 · 메모 · 확인 이력을 비운다. 본체의 목록은 켤 때마다 비는데
+    // 이것들만 남으면, 지난 시험의 메모와 「확인」이 이번 요약에 섞이고 기준은 옛 주소를 가리킨다.
+    if (보관.세션 !== st.started) {
+      var 있었다 = 보관.세션 && (보관.기준시각 || Object.keys(보관.메모).length);
+      보관.세션 = st.started; 보관.기준시각 = 0; 보관.기준블루 = []; 보관.기준와이 = []; 보관.메모 = {}; 보관.확인이력 = {}; 안본것 = [];
+      보관쓰기();
+      if (있었다) 알림('프로그램을 새로 켰습니다. [시험 시작]을 다시 눌러 주세요.');
+    }
+    셈(st);
+    알림살피기();
+    if (!입력중) { 그리기(); if (고른.ble) 자세히('ble'); if (고른.wifi) 자세히('wifi'); }
+    if (Date.now() - 마지막저장 > 30000 && (블루.length || 와이.length)) { 마지막저장 = Date.now(); 저장(true); }   // 30초마다 스스로 저장
+  }).catch(function () {
+    $('warn').textContent = '본체와 연결이 끊겼습니다. 프로그램을 다시 실행해 주세요.';
+  }).then(function () { 받는중 = false; });
+}
+// 1초 박자는 일꾼(Worker)이 친다. 창을 내려 두면 브라우저가 쪽의 타이머를 1분에 한 번으로 늦추는데,
+// 그러면 알림도 그만큼 늦는다. 일꾼의 타이머는 늦추지 않는다. 일꾼을 못 만들면 보통 타이머로 돈다.
+(function () {
+  try {
+    var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},1000)'], { type: 'text/javascript' })));
+    w.onmessage = 돌기;
+    w.onerror = function () { setInterval(돌기, 1000); };
+  } catch (e) { setInterval(돌기, 1000); }
+  돌기();
+})();
+</script>
+</body>
+</html>
